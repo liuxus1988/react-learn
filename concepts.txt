@@ -1,0 +1,11 @@
+reactjs概念
+1: react apps are made out of components
+2: the markup syntax is called JSX
+3: add styles: className="xxx"
+4: {} write data and logic in curly braces
+5: conditional rendering: use javascript syntax
+6: use map() to render list e.g. const data = mylist.map(o => <li key={o.id}>{o.title}</li>);return <ul>data</ul>
+7: responding events: such as onclick={handleClick}
+8: updating the screen: useState to remember something and display install
+9: Using hooks, functions start with use are called hooks.useState is a built-in hook
+10: sharing data between components, declare useState in their parent component

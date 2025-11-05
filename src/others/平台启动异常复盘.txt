@@ -1,0 +1,32 @@
+2025-10-31 09:49:23.598 ERROR 18756 --- [sson-netty-2-25] o.redisson.client.handler.CommandsQueue  : Exception occured. Channel: [id: 0xcf7a91e8, L:/127.0.0.1:42562 - R:localhost/127.0.0.1:6379]
+
+java.io.IOException: 远程主机强迫关闭了一个现有的连接。
+        at sun.nio.ch.SocketDispatcher.read0(Native Method)
+        at sun.nio.ch.SocketDispatcher.read(SocketDispatcher.java:43)
+        at sun.nio.ch.IOUtil.readIntoNativeBuffer(IOUtil.java:223)
+        at sun.nio.ch.IOUtil.read(IOUtil.java:192)
+        at sun.nio.ch.SocketChannelImpl.read(SocketChannelImpl.java:380)
+        at io.netty.buffer.PooledByteBuf.setBytes(PooledByteBuf.java:255)
+        at io.netty.buffer.AbstractByteBuf.writeBytes(AbstractByteBuf.java:1132)
+        at io.netty.channel.socket.nio.NioSocketChannel.doReadBytes(NioSocketChannel.java:356)
+        at io.netty.channel.nio.AbstractNioByteChannel$NioByteUnsafe.read(AbstractNioByteChannel.java:151)
+        at io.netty.channel.nio.NioEventLoop.processSelectedKey(NioEventLoop.java:796)
+        at io.netty.channel.nio.NioEventLoop.processSelectedKeysOptimized(NioEventLoop.java:732)
+        at io.netty.channel.nio.NioEventLoop.processSelectedKeys(NioEventLoop.java:658)
+        at io.netty.channel.nio.NioEventLoop.run(NioEventLoop.java:562)
+        at io.netty.util.concurrent.SingleThreadEventExecutor$4.run(SingleThreadEventExecutor.java:998)
+        at io.netty.util.internal.ThreadExecutorMap$2.run(ThreadExecutorMap.java:74)
+        at io.netty.util.concurrent.FastThreadLocalRunnable.run(FastThreadLocalRunnable.java:30)
+        at java.lang.Thread.run(Thread.java:748)
+日志要一行一行仔细看，之前就没注意第一行6379，以为是平台还要链接公司远程服务器，或者数据库（但是页没包数据库相关链接错误，应该不会链接数据库）
+后来仔细看日志，发现是redis拒绝了链接，然后就找本地redis的问题。查看配置文件，用redis-cli插入数据，看机器内存，info memory等 都是正常的
+一时半会儿不知道是哪里错误了。就在等或者无视做，迷茫时，
+又查看平台启动日志，发现最后是写的类@Autowire的时候，找不到bean,因为只定义了一个接口@Repository标记，在使用的时候注入时找不到bean
+但是编译时生成jar没有报错，平台启动时去加载这个jar时报的错。
+异常显示：前面全是这个链接异常，所以导致误判去检查redis相关。平台原因，由于没有代码，推测是在链接redis的时候不断重试，
+然后不断的抛同一个链接redis异常，走出这个重试循环后，才把注入这个bean，而这个bean不存在的事实最后抛出。
+所以以后看程序日志（没有运行Log文件的情况下）要等程序运行完，再看，
+
+日志最后报的错导致的？
+因为平台要加载你打的jar包。所以mvn clean掉之前的错误jar包，为啥之前找不到依赖bean还构件成功呢了。这是平台的原因
+日志要看完，找到问题后，将网页上部署时生成的问题jar删除，D:\igix_bf2103\server\apps\dhcsas\diass\libs。

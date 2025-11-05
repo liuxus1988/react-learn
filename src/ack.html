@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI对话助手</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#4F46E5', // 主色调：靛蓝色
+            secondary: '#10B981', // 辅助色：绿色
+            neutral: {
+              100: '#F3F4F6',
+              200: '#E5E7EB',
+              700: '#374151',
+              800: '#1F2937',
+              900: '#111827'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .message-appear {
+        animation: fadeIn 0.3s ease-out;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans text-neutral-800 min-h-screen">
+  <div class="max-w-3xl mx-auto bg-white shadow-lg rounded-xl overflow-hidden h-screen flex flex-col">
+    <!-- 头部 -->
+    <header class="bg-primary text-white p-4 shadow-md">
+      <div class="flex items-center justify-between">
+        <h1 class="text-xl font-bold flex items-center">
+          <i class="fa fa-comments-o mr-2"></i>AI对话助手
+        </h1>
+        <button id="clearChat" class="hover:bg-primary-700 p-2 rounded-full transition-colors">
+          <i class="fa fa-trash-o"></i>
+        </button>
+      </div>
+    </header>
+    
+    <!-- 对话内容区域 -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto p-4 space-y-6 scrollbar-hide">
+      <!-- 欢迎消息 -->
+      <div class="flex items-start message-appear">
+        <div class="flex-shrink-0 bg-secondary text-white p-2 rounded-full mr-3">
+          <i class="fa fa-robot"></i>
+        </div>
+        <div class="bg-neutral-100 rounded-lg rounded-tl-none px-4 py-3 max-w-[80%]">
+          <p>你好！我是AI助手，有什么可以帮助你的吗？</p>
+        </div>
+      </div>
+    </main>
+    
+    <!-- 输入区域 -->
+    <footer class="border-t p-4 bg-white">
+      <form id="chatForm" class="flex gap-2">
+        <input 
+          type="text" 
+          id="userInput" 
+          placeholder="输入你的问题..." 
+          class="flex-1 px-4 py-3 rounded-full border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+          autocomplete="off"
+        >
+        <button 
+          type="submit" 
+          class="bg-primary hover:bg-primary/90 text-white p-3 rounded-full transition-all transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+        >
+          <i class="fa fa-paper-plane"></i>
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <script>
+    // DOM元素
+    const chatForm = document.getElementById('chatForm');
+    const userInput = document.getElementById('userInput');
+    const chatContainer = document.getElementById('chatContainer');
+    const clearChatBtn = document.getElementById('clearChat');
+    
+    // 添加用户消息到界面
+    function addUserMessage(message) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'flex items-start justify-end message-appear';
+      messageDiv.innerHTML = `
+        <div class="bg-primary text-white rounded-lg rounded-tr-none px-4 py-3 max-w-[80%]">
+          <p>${escapeHtml(message)}</p>
+        </div>
+        <div class="flex-shrink-0 bg-neutral-200 text-neutral-700 p-2 rounded-full ml-3">
+          <i class="fa fa-user"></i>
+        </div>
+      `;
+      chatContainer.appendChild(messageDiv);
+      scrollToBottom();
+    }
+    
+    // 添加AI消息到界面
+    function addAiMessage(message, isLoading = false) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'flex items-start message-appear';
+      messageDiv.id = 'aiMessage';
+      
+      if (isLoading) {
+        messageDiv.innerHTML = `
+          <div class="flex-shrink-0 bg-secondary text-white p-2 rounded-full mr-3">
+            <i class="fa fa-robot"></i>
+          </div>
+          <div class="bg-neutral-100 rounded-lg rounded-tl-none px-4 py-3 max-w-[80%]">
+            <div class="flex space-x-1">
+              <div class="w-2 h-2 bg-neutral-700 rounded-full animate-bounce"></div>
+              <div class="w-2 h-2 bg-neutral-700 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+              <div class="w-2 h-2 bg-neutral-700 rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+            </div>
+          </div>
+        `;
+      } else {
+        messageDiv.innerHTML = `
+          <div class="flex-shrink-0 bg-secondary text-white p-2 rounded-full mr-3">
+            <i class="fa fa-robot"></i>
+          </div>
+          <div class="bg-neutral-100 rounded-lg rounded-tl-none px-4 py-3 max-w-[80%]">
+            <p>${escapeHtml(message)}</p>
+          </div>
+        `;
+      }
+      
+      chatContainer.appendChild(messageDiv);
+      scrollToBottom();
+      return messageDiv;
+    }
+    
+    // 滚动到底部
+    function scrollToBottom() {
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    
+    // 处理HTML转义，防止XSS
+    function escapeHtml(unsafe) {
+      if (!unsafe) return '';
+      return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;")
+        .replace(/\n/g, "<br>");
+    }
+    
+    // 清除聊天记录
+    function clearChat() {
+      if (confirm('确定要清空聊天记录吗？')) {
+        // 保留欢迎消息
+        const welcomeMessage = chatContainer.querySelector('.message-appear');
+        chatContainer.innerHTML = '';
+        chatContainer.appendChild(welcomeMessage);
+      }
+    }
+    
+    // 发送消息到后端
+    async function sendMessage(message) {
+      if (!message.trim()) return;
+      
+      // 添加用户消息
+      addUserMessage(message);
+      userInput.value = '';
+      
+      // 添加加载状态
+      const aiMessageElement = addAiMessage('', true);
+      
+      try {
+        // 调用后端API
+        const response = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ message: message })
+        });
+        
+        if (!response.ok) {
+          throw new Error('后端请求失败');
+        }
+        
+        const data = await response.json();
+        
+        // 更新AI消息
+        aiMessageElement.innerHTML = `
+          <div class="flex-shrink-0 bg-secondary text-white p-2 rounded-full mr-3">
+            <i class="fa fa-robot"></i>
+          </div>
+          <div class="bg-neutral-100 rounded-lg rounded-tl-none px-4 py-3 max-w-[80%]">
+            <p>${escapeHtml(data.response)}</p>
+          </div>
+        `;
+        
+      } catch (error) {
+        // 显示错误消息
+        aiMessageElement.innerHTML = `
+          <div class="flex-shrink-0 bg-red-500 text-white p-2 rounded-full mr-3">
+            <i class="fa fa-exclamation-triangle"></i>
+          </div>
+          <div class="bg-red-50 rounded-lg rounded-tl-none px-4 py-3 max-w-[80%]">
+            <p>抱歉，处理请求时出错了：${error.message}</p>
+          </div>
+        `;
+        console.error('发送消息失败:', error);
+      }
+      
+      scrollToBottom();
+    }
+    
+    // 事件监听
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const message = userInput.value.trim();
+      sendMessage(message);
+    });
+    
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const message = userInput.value.trim();
+        sendMessage(message);
+      }
+    });
+    
+    clearChatBtn.addEventListener('click', clearChat);
+  </script>
+</body>
+</html>
